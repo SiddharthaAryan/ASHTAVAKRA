@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIDA LIFE OS Prototype | Hero MotoCorp Campus Challenge</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- React + Babel (in-browser JSX) -->
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --hero-red:#E10600;
+      --hero-black:#0B0D10;
+      --hero-white:#ffffff;
+      --matte:#0f131a;
+      --card:#111827;
+      --card2:#0b1220;
+      --line: rgba(255,255,255,0.08);
+      --muted: rgba(255,255,255,0.65);
+      --muted2: rgba(255,255,255,0.45);
+      --good:#22c55e;
+      --bad:#ef4444;
+    }
+    html,body{height:100%;}
+    body{
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 10% 10%, rgba(225,6,0,0.18), transparent 55%),
+                  radial-gradient(900px 600px at 85% 15%, rgba(255,255,255,0.08), transparent 55%),
+                  linear-gradient(180deg, var(--hero-black), #05070A 55%, #040508);
+      color: var(--hero-white);
+      overflow-x:hidden;
+    }
+    .glass{
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(17,24,39,0.78), rgba(7,10,14,0.65));
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    }
+    .chip{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+    }
+    .hero-red{ color: var(--hero-red); }
+    .hero-red-bg{ background: var(--hero-red); }
+    .mono{ font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .soft{
+      color: var(--muted);
+    }
+    .soft2{ color: var(--muted2); }
+    .ring-hero{
+      box-shadow: 0 0 0 1px rgba(225,6,0,0.35), 0 0 0 6px rgba(225,6,0,0.08);
+    }
+    .animate-fadeUp{
+      animation: fadeUp 520ms ease-out both;
+    }
+    @keyframes fadeUp{
+      from{ opacity:0; transform: translateY(10px); }
+      to{ opacity:1; transform: translateY(0); }
+    }
+    .tab-indicator{
+      height: 2px;
+      background: var(--hero-red);
+      border-radius: 999px;
+      transition: transform 260ms ease, width 260ms ease;
+    }
+    .btn{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      transition: transform .15s ease, background .2s ease, border-color .2s ease;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.16); }
+    .btn:active{ transform: translateY(0px); }
+    .btn-primary{
+      background: linear-gradient(180deg, rgba(225,6,0,0.92), rgba(225,6,0,0.72));
+      border: 1px solid rgba(225,6,0,0.45);
+      box-shadow: 0 18px 55px rgba(225,6,0,0.22);
+    }
+    .btn-primary:hover{ background: linear-gradient(180deg, rgba(225,6,0,1), rgba(225,6,0,0.82)); }
+    .range{
+      accent-color: var(--hero-red);
+    }
+    .small-scroll::-webkit-scrollbar{ height: 10px; width: 10px; }
+    .small-scroll::-webkit-scrollbar-thumb{ background: rgba(255,255,255,0.12); border-radius: 999px; }
+    .small-scroll::-webkit-scrollbar-track{ background: rgba(255,255,255,0.04); border-radius: 999px; }
+    .badge-good{ color: var(--good); border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); }
+    .badge-bad{ color: var(--bad); border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); }
+    .divider{ border-top:1px solid var(--line); }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const {useEffect, useMemo, useRef, useState} = React;
+
+    // ---------- Utils ----------
+    const INR = (n) => {
+      if (Number.isNaN(n) || n === null || n === undefined) return "₹0";
+      const x = Math.round(n);
+      return "₹" + x.toLocaleString("en-IN");
+    };
+    const pct = (p) => `${Math.round(p)}%`;
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // ---------- Defaults ----------
+    const DEFAULTS = {
+      // Adoption rates (%)
+      adoption: {
+        energyPlan: 25,
+        v2gAddon: 5,
+        secondLifeAMC: 3,
+        softwarePack: 20,
+        personalization: 15,
+        careLite: 18,
+        performancePack: 12,
+        insurance: 40,
+        // B2B allocations assumed across fleet (100)
+        b2bAnalytics: 100,
+        dataPartners: 100,
+        commerce: 100,
+        // Boost tokens: average usage days/year across all riders
+        boostDaysPerYear: 2
+      },
+
+      // Prices / economics
+      pricing: {
+        energyPlanPerMonth: 199,
+        v2gAddonPerMonth: 49,
+        secondLifeAMCPerMonth: 149,
+        softwarePackPerMonth: 149,
+        personalizationPerMonth: 49,
+        careLitePerMonth: 199,
+        performancePackPerMonth: 99,
+        boostTokenPerDay: 29,
+
+        insuranceCommissionPerYear: 250,
+        b2bAnalyticsAllocPerYear: 150,
+        dataPartnersAllocPerYear: 100,
+        commerceAllocPerYear: 200,
+      },
+
+      // BaaS optional (VX2-focused)
+      baas: {
+        include: false,
+        vx2ShareOfFleet: 55,      // %
+        avgKmPerMonth: 900,       // km
+        ratePerKm: 1.24           // ₹/km (within VIDA BaaS published bands)
+      },
+
+      // Partner margin splits (% of each stream goes to partners)
+      partnerShare: {
+        energyPlan: 15,     // utilities & charging partners
+        v2gAddon: 25,       // utilities
+        secondLifeAMC: 20,  // recyclers/energy partners
+        softwarePack: 5,    // app store fees / platform
+        personalization: 5, // platform
+        careLite: 35,       // dealer/service network share
+        performancePack: 5, // platform
+        boostTokens: 5,     // platform
+        insurance: 30,      // insurer share (Hero earns commission, this is "partner share" of gross value)
+        b2bAnalytics: 40,   // data processors/partners
+        dataPartners: 40,   // partners
+        commerce: 60,       // merchants/affiliate payouts
+        baas: 20            // finance/battery partners share
+      }
+    };
+
+    // ---------- Layer content ----------
+    const LAYERS = [
+      {
+        id: "energy",
+        name: "VIDA ENERGY CLOUD",
+        subtitle: "BUILDING ENERGY INTELLIGENCE REVENUE",
+        accent: "from-red-600/20 to-transparent",
+        tagline: "Make charging feel effortless, cheaper, and confidence-first — while creating an energy revenue flywheel.",
+        opportunities: [
+          {
+            title: "Peak/Off-Peak Charging Optimization",
+            means: "Instead of riders guessing when to charge, VIDA guides them to the cheapest and most convenient windows. Charging becomes a smart service that saves money, reduces range anxiety, and builds daily habit loops around the VIDA ecosystem."
+          },
+          {
+            title: "Vehicle-to-Grid Readiness (Pilot)",
+            means: "Your scooter’s battery becomes future-ready for grid participation where regulations permit. VIDA positions itself early, capturing the upside of distributed energy without betting the entire model on it today."
+          },
+          {
+            title: "Second-Life Battery Business",
+            means: "Batteries don’t become waste after vehicle life. VIDA takes them back, certifies health, and repurposes them for home/shop backup and storage — converting sustainability into recurring revenue."
+          }
+        ],
+        features: [
+          {name:"Smart charging plans", desc:"Plans tailored to real Indian routines (night charging, office commute, gig cycles) with nudges and savings insights.", tags:["India price sensitivity","infra constraints"]},
+          {name:"Battery subscriptions (BaaS rails)", desc:"Flexible access to battery capacity without full upfront burden; enables affordability-first adoption.", tags:["Product scope: VX2 BaaS"]},
+          {name:"Energy marketplace (pilot)", desc:"See chargers/tariffs, compare costs, and choose best value across partner networks.", tags:["Partner-ready","grid-compliant framing"]},
+          {name:"Future V2G integration (readiness)", desc:"Firmware and partnership readiness for V2G pilots; only activated where grid rules allow.", tags:["Grid regulation compliant"]},
+          {name:"Second-life battery ecosystem", desc:"Buyback + refurb + resale/lease program aligned with battery waste management rules.", tags:["Battery Waste Mgmt Rules 2022"]}
+        ],
+        implementation: [
+          "Launch VIDA Energy Plans (Night Saver / Commuter / Gig Worker).",
+          "In-app nudges: cheapest tariff windows + station recommendations.",
+          "Utility tariff integration city-by-city; conservative pilots for V2G readiness.",
+          "Battery buyback + refurbishment pipeline with compliance-first tracking."
+        ],
+        revenueKeys: ["energyPlan","v2gAddon","secondLifeAMC","baas"]
+      },
+      {
+        id: "software",
+        name: "VIDA SOFTWARE STORE",
+        subtitle: "BUILDING SOFTWARE REVENUE",
+        accent: "from-white/10 to-transparent",
+        tagline: "Turn the connected EV into an upgradeable platform — features become recurring income, not one-time hardware.",
+        opportunities: [
+          {
+            title: "Feature Unlock Subscriptions",
+            means: "Capabilities evolve post-purchase. Riders subscribe to upgrades (security, navigation, smart tools), making the scooter feel ‘new’ over time and creating high-margin recurring revenue."
+          },
+          {
+            title: "Personalization Packages",
+            means: "The vehicle becomes expressive. Digital themes, dashboards, and custom ride modes increase attachment, retention, and willingness to pay small amounts consistently."
+          }
+        ],
+        features: [
+          {name:"Feature unlock packs", desc:"Curated bundles (security, navigation, safety) purchasable anytime — instantly activated.", tags:["V2 touchscreen + connected"]},
+          {name:"Security services", desc:"Advanced anti-theft, geo-fencing, tracking & alerts to reduce anxiety.", tags:["User pain → peace of mind"]},
+          {name:"OTA upgrade pipeline", desc:"Updates that improve performance, stability, and feature set without workshop visits.", tags:["EV advantage"]},
+          {name:"Personalization themes & dashboards", desc:"UI themes, widgets, and analytics views tailored for different rider personas.", tags:["Engagement flywheel"]},
+          {name:"Custom ride modes", desc:"Create & save ride profiles: comfort, range, punchy city mode, etc.", tags:["Performance layer synergy"]}
+        ],
+        implementation: [
+          "VIDA Feature Store inside My VIDA app + on the TFT.",
+          "Subscription & one-time purchase rails; instant activation + OTA delivery.",
+          "Bundle discounts to increase attach rate; student/gig bundles for India."
+        ],
+        revenueKeys: ["softwarePack","personalization","performancePack","boostTokens"]
+      },
+      {
+        id: "data",
+        name: "VIDA DATA INTELLIGENCE",
+        subtitle: "BUILDING DATA REVENUE",
+        accent: "from-amber-400/15 to-transparent",
+        tagline: "Use consent-based intelligence to create trust, savings, and B2B insights — compliant by design.",
+        opportunities: [
+          {
+            title: "Usage-Based Insurance",
+            means: "Insurance becomes fair. Safe riders get lower premiums. VIDA earns commissions while improving safety outcomes — a win-win loop that feels valuable to the user."
+          },
+          {
+            title: "Mobility Analytics Products",
+            means: "Aggregated, anonymized insights help cities and businesses plan routes, charging density, and demand hotspots — monetizing the fleet as an intelligence layer."
+          },
+          {
+            title: "Data-Driven Partnerships",
+            means: "With explicit consent and anonymization, VIDA can power partner campaigns and planning: retailers, delivery, and infra — without violating privacy."
+          }
+        ],
+        features: [
+          {name:"Consent-first data layer", desc:"Opt-in controls; clear value exchange; anonymization-by-default for analytics.", tags:["DPDPA 2023 compliant"]},
+          {name:"Driving style score", desc:"Simple rider score + coaching to improve safety and reduce insurance cost.", tags:["User value"]},
+          {name:"Mobility insights dashboard", desc:"Heatmaps for charging demand, commuting corridors, station performance.", tags:["B2B revenue"]},
+          {name:"Predictive signals", desc:"Battery health forecasts, anomaly detection, usage patterns for better service decisions.", tags:["Care+ synergy"]},
+          {name:"Partner insights API (aggregated)", desc:"Deliver only aggregated insights; no raw personal data shared.", tags:["DPDPA compliant"]}
+        ],
+        implementation: [
+          "Consent + transparency screens that explain 'what you get' clearly (discounts, safety, convenience).",
+          "Insurance partners integrate with rider score; opt-out always available.",
+          "B2B dashboards for planners/retailers based on anonymized aggregation."
+        ],
+        revenueKeys: ["insurance","b2bAnalytics","dataPartners"]
+      },
+      {
+        id: "care",
+        name: "VIDA CARE+",
+        subtitle: "BUILDING DIGITAL SERVICE REVENUE",
+        accent: "from-emerald-400/12 to-transparent",
+        tagline: "Replace ICE servicing with continuous care: predictive, priority, and peace-of-mind.",
+        opportunities: [
+          {
+            title: "Digital Service Subscriptions",
+            means: "EVs reduce workshop visits — so VIDA turns maintenance into continuous monitoring + priority support. Riders feel protected; dealers retain revenue through service-linked subscriptions."
+          }
+        ],
+        features: [
+          {name:"Remote diagnostics", desc:"Detect issues early, reduce breakdowns, and minimize downtime.", tags:["Reliability"]},
+          {name:"Preventive alerts", desc:"Battery/health alerts + recommended actions with one-tap booking.", tags:["Convenience"]},
+          {name:"Priority servicing", desc:"Fast-lane service and remote triage; dealer economics strengthened.", tags:["Dealer margin"]},
+          {name:"Battery health reports", desc:"Trust layer: transparent battery performance and lifecycle tracking.", tags:["Reduces anxiety"]},
+          {name:"Service credits", desc:"A set of annual ‘care credits’ redeemable for inspections / pickup / support.", tags:["Retention"]}
+        ],
+        implementation: [
+          "Launch Care+ Lite and Care+ Pro tiers; bundle with software packs for higher attach.",
+          "Dealer dashboard: subscription customers get priority scheduling + incentives."
+        ],
+        revenueKeys: ["careLite"]
+      },
+      {
+        id: "commerce",
+        name: "VIDA COMMERCE NETWORK",
+        subtitle: "BUILDING PLATFORM REVENUE",
+        accent: "from-fuchsia-500/12 to-transparent",
+        tagline: "Turn mobility into a value layer: relevant offers, partner ecosystem, seamless payments — opt-in and privacy-safe.",
+        opportunities: [
+          {
+            title: "Location-Based Commerce",
+            means: "VIDA becomes a discovery surface. Riders get context-aware offers along their routine routes. Partners pay for measurable conversions — not just impressions."
+          }
+        ],
+        features: [
+          {name:"Contextual offer cards", desc:"Non-intrusive cards based on routine patterns; can be paused anytime.", tags:["DPDPA consent"]},
+          {name:"Partner marketplace", desc:"Local cafes, malls, pharmacies, repair shops, parking — curated network.", tags:["Partner-ready"]},
+          {name:"Integrated payments", desc:"One-tap redemption and tracking for transparent value.", tags:["Frictionless"]},
+          {name:"Rewards wallet", desc:"Points back into Energy/Software packs to improve retention.", tags:["Cross-layer flywheel"]}
+        ],
+        implementation: [
+          "Opt-in only commerce with clear benefit: cashback, free charging minutes, insurance discounts.",
+          "Partner onboarding kit + tracking dashboard."
+        ],
+        revenueKeys: ["commerce"]
+      },
+      {
+        id: "performance",
+        name: "VIDA PERFORMANCE LAB",
+        subtitle: "BUILDING PERFORMANCE-AS-A-SERVICE",
+        accent: "from-sky-400/12 to-transparent",
+        tagline: "Performance becomes flexible: pay when you need it — boost, range, analytics — without permanent tradeoffs.",
+        opportunities: [
+          {
+            title: "Pay-Per-Performance Features",
+            means: "Riders pay for extra performance only when needed — a hill day, long commute week, or city sprint. This creates micro-revenue moments across the year."
+          }
+        ],
+        features: [
+          {name:"Sport mode unlocks", desc:"Short-term ‘boost’ for power; safe limits baked in.", tags:["Premium feel"]},
+          {name:"Range optimization mode", desc:"Efficiency tuning and coaching to stretch range.", tags:["Anxiety reduction"]},
+          {name:"Riding analytics", desc:"Insights that help riders improve and feel in control.", tags:["Engagement"]},
+          {name:"Boost tokens", desc:"One-day unlocks priced like a snack purchase — easy yes.", tags:["Impulse buy"]},
+          {name:"Seasonal packs", desc:"Monsoon safety pack / exam commute pack / gig productivity pack.", tags:["India context"]}
+        ],
+        implementation: [
+          "Performance Pack subscription + day tokens inside app.",
+          "Bundle with Software Store for higher conversion."
+        ],
+        revenueKeys: ["performancePack","boostTokens"]
+      }
+    ];
+
+    // ---------- Revenue model calculator ----------
+    function computeRevenue(state){
+      const A = state.adoption;
+      const P = state.pricing;
+      const PS = state.partnerShare;
+
+      const annual = {
+        energyPlanGross: (A.energyPlan/100) * (P.energyPlanPerMonth*12),
+        v2gAddonGross: (A.v2gAddon/100) * (P.v2gAddonPerMonth*12),
+        secondLifeAMCGross: (A.secondLifeAMC/100) * (P.secondLifeAMCPerMonth*12),
+
+        softwarePackGross: (A.softwarePack/100) * (P.softwarePackPerMonth*12),
+        personalizationGross: (A.personalization/100) * (P.personalizationPerMonth*12),
+
+        careLiteGross: (A.careLite/100) * (P.careLitePerMonth*12),
+
+        performancePackGross: (A.performancePack/100) * (P.performancePackPerMonth*12),
+        boostTokensGross: (A.boostDaysPerYear) * (P.boostTokenPerDay), // across all riders
+
+        insuranceGross: (A.insurance/100) * (P.insuranceCommissionPerYear),
+        b2bAnalyticsGross: (A.b2bAnalytics/100) * (P.b2bAnalyticsAllocPerYear),
+        dataPartnersGross: (A.dataPartners/100) * (P.dataPartnersAllocPerYear),
+        commerceGross: (A.commerce/100) * (P.commerceAllocPerYear),
+      };
+
+      // Optional BaaS blended across fleet
+      let baasGross = 0;
+      if (state.baas.include){
+        const vxShare = state.baas.vx2ShareOfFleet/100;
+        const perVx2Annual = state.baas.avgKmPerMonth * 12 * state.baas.ratePerKm; // ₹/year per VX2 vehicle
+        baasGross = vxShare * perVx2Annual; // blended per VIDA vehicle
+      }
+
+      // Partner shares (simple)
+      const partner = {
+        energyPlan: annual.energyPlanGross * (PS.energyPlan/100),
+        v2gAddon: annual.v2gAddonGross * (PS.v2gAddon/100),
+        secondLifeAMC: annual.secondLifeAMCGross * (PS.secondLifeAMC/100),
+
+        softwarePack: annual.softwarePackGross * (PS.softwarePack/100),
+        personalization: annual.personalizationGross * (PS.personalization/100),
+
+        careLite: annual.careLiteGross * (PS.careLite/100),
+
+        performancePack: annual.performancePackGross * (PS.performancePack/100),
+        boostTokens: annual.boostTokensGross * (PS.boostTokens/100),
+
+        insurance: annual.insuranceGross * (PS.insurance/100),
+        b2bAnalytics: annual.b2bAnalyticsGross * (PS.b2bAnalytics/100),
+        dataPartners: annual.dataPartnersGross * (PS.dataPartners/100),
+        commerce: annual.commerceGross * (PS.commerce/100),
+
+        baas: baasGross * (PS.baas/100)
+      };
+
+      const grossNoBaas = Object.values(annual).reduce((s,v)=>s+v,0);
+      const gross = grossNoBaas + baasGross;
+      const partnerTotal = Object.values(partner).reduce((s,v)=>s+v,0);
+      const heroNet = gross - partnerTotal;
+
+      return {annual, baasGross, gross, partner, partnerTotal, heroNet};
+    }
+
+    // ---------- Charts helper ----------
+    function useChart(canvasRef, config, deps=[]){
+      const chartRef = useRef(null);
+      useEffect(()=>{
+        if(!canvasRef.current) return;
+        if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; }
+        chartRef.current = new Chart(canvasRef.current, config);
+        return ()=>{ if(chartRef.current){ chartRef.current.destroy(); chartRef.current=null; } };
+      }, deps);
+    }
+
+    function ChartCard({title, subtitle, config, deps, height=160}){
+      const ref = useRef(null);
+      useChart(ref, config, deps);
+      return (
+        <div className="p-4 rounded-2xl chip">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold">{title}</div>
+              {subtitle ? <div className="text-xs soft2 mt-0.5">{subtitle}</div> : null}
+            </div>
+            <Pill>Live</Pill>
+          </div>
+          <div className="mt-3">
+            <canvas ref={ref} height={height}></canvas>
+          </div>
+        </div>
+      );
+    }
+
+    function moneyParts(gross, partner){
+      const net = Math.max(0, gross - partner);
+      return {gross, partner, net};
+    }
+
+    function clampPct(x){
+      return clamp(Math.round(x), 0, 100);
+    }
+
+    // ---------- UI Components ----------
+    function Pill({children, tone="default"}){
+      const cls = tone==="good" ? "chip badge-good" : tone==="bad" ? "chip badge-bad" : "chip";
+      return <span className={`${cls} inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs`}>{children}</span>;
+    }
+
+    function Stat({label, value, hint}){
+      return (
+        <div className="card rounded-2xl p-4">
+          <div className="text-xs soft2">{label}</div>
+          <div className="mt-1 text-2xl font800 tracking-tight">{value}</div>
+          {hint ? <div className="mt-1 text-xs soft">{hint}</div> : null}
+        </div>
+      );
+    }
+
+    function SectionTitle({kicker, title, desc, right}){
+      return (
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+          <div>
+            <div className="text-xs soft2 mono uppercase tracking-widest">{kicker}</div>
+            <div className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight">{title}</div>
+            {desc ? <div className="mt-2 soft max-w-3xl">{desc}</div> : null}
+          </div>
+          {right}
+        </div>
+      );
+    }
+
+    function Slider({label, value, onChange, min=0, max=100, step=1, rightLabel, leftLabel, suffix="%" }){
+      return (
+        <div className="p-3 rounded-xl chip">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold">{label}</div>
+              <div className="text-xs soft2">{leftLabel || ""}</div>
+            </div>
+            <div className="mono text-sm">{suffix==="#"? value : `${value}${suffix}`} {rightLabel ? <span className="soft2">{rightLabel}</span> : null}</div>
+          </div>
+          <input className="range w-full mt-2" type="range" min={min} max={max} step={step} value={value} onChange={(e)=>onChange(parseFloat(e.target.value))}/>
+        </div>
+      );
+    }
+
+    function PriceInput({label, value, onChange, suffix="/mo", min=0, step=1}){
+      return (
+        <div className="p-3 rounded-xl chip">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold">{label}</div>
+            <div className="mono text-sm">{INR(value)} <span className="soft2">{suffix}</span></div>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+              type="number" min={min} step={step} value={value}
+              onChange={(e)=>onChange(parseFloat(e.target.value)||0)} />
+            <button className="btn px-3 py-2 rounded-lg text-sm" onClick={()=>onChange(DEFAULTS.pricing[labelKeyToPricingKey(label)] ?? value)}>Reset</button>
+          </div>
+        </div>
+      );
+    }
+
+    function labelKeyToPricingKey(label){
+      // simple mapping for reset; only used if label matches our keys; fallback no-op
+      const map = {
+        "Energy Plan Price": "energyPlanPerMonth",
+        "Care+ Lite Price": "careLitePerMonth",
+        "Software Pack Price": "softwarePackPerMonth",
+        "Performance Pack Price": "performancePackPerMonth",
+        "Personalization Price": "personalizationPerMonth",
+        "V2G Add-on Price": "v2gAddonPerMonth",
+        "Second-life AMC Price": "secondLifeAMCPerMonth"
+      };
+      return map[label] || null;
+    }
+
+    function LayerPanel({layer, state, setState, revenue}){
+      const A = state.adoption, P = state.pricing, PS = state.partnerShare;
+
+      const controls = useMemo(()=>{
+        const items = [];
+        const addAdopt = (key, label) => items.push({type:"adopt", key, label});
+        const addPrice = (key, label, suffix="/mo", step=1) => items.push({type:"price", key, label, suffix, step});
+        const addPartner = (key, label) => items.push({type:"partner", key, label});
+
+        // Based on revenueKeys
+        layer.revenueKeys.forEach(k=>{
+          if(k==="energyPlan"){
+            addAdopt("energyPlan","Adoption: Energy Plans");
+            addPrice("energyPlanPerMonth","Energy Plan Price","/mo",1);
+            addPartner("energyPlan","Partner share: Utilities/Charging");
+          }
+          if(k==="v2gAddon"){
+            addAdopt("v2gAddon","Adoption: V2G Add-on");
+            addPrice("v2gAddonPerMonth","V2G Add-on Price","/mo",1);
+            addPartner("v2gAddon","Partner share: Utilities");
+          }
+          if(k==="secondLifeAMC"){
+            addAdopt("secondLifeAMC","Adoption: Second-life AMC");
+            addPrice("secondLifeAMCPerMonth","Second-life AMC Price","/mo",1);
+            addPartner("secondLifeAMC","Partner share: Recyclers/Partners");
+          }
+          if(k==="softwarePack"){
+            addAdopt("softwarePack","Adoption: Software Pack");
+            addPrice("softwarePackPerMonth","Software Pack Price","/mo",1);
+            addPartner("softwarePack","Partner share: Platform fees");
+          }
+          if(k==="personalization"){
+            addAdopt("personalization","Adoption: Personalization");
+            addPrice("personalizationPerMonth","Personalization Price","/mo",1);
+            addPartner("personalization","Partner share: Platform fees");
+          }
+          if(k==="careLite"){
+            addAdopt("careLite","Adoption: Care+ Lite");
+            addPrice("careLitePerMonth","Care+ Lite Price","/mo",1);
+            addPartner("careLite","Partner share: Dealers/Service");
+          }
+          if(k==="performancePack"){
+            addAdopt("performancePack","Adoption: Performance Pack");
+            addPrice("performancePackPerMonth","Performance Pack Price","/mo",1);
+            addPartner("performancePack","Partner share: Platform fees");
+          }
+          if(k==="boostTokens"){
+            addAdopt("boostDaysPerYear","Boost usage (days/yr avg)");
+            // boost price
+            items.push({type:"boostPrice"});
+            addPartner("boostTokens","Partner share: Platform fees");
+          }
+          if(k==="insurance"){
+            addAdopt("insurance","Adoption: Insurance via VIDA");
+            items.push({type:"insurancePrice"});
+            addPartner("insurance","Partner share: Insurer");
+          }
+          if(k==="b2bAnalytics"){
+            addAdopt("b2bAnalytics","Coverage: B2B Analytics allocation");
+            items.push({type:"b2bPrice"});
+            addPartner("b2bAnalytics","Partner share: Analytics partners");
+          }
+          if(k==="dataPartners"){
+            addAdopt("dataPartners","Coverage: Data Partnerships allocation");
+            items.push({type:"dataPrice"});
+            addPartner("dataPartners","Partner share: Data partners");
+          }
+          if(k==="commerce"){
+            addAdopt("commerce","Coverage: Commerce allocation");
+            items.push({type:"commercePrice"});
+            addPartner("commerce","Partner share: Merchants/Affiliates");
+          }
+          if(k==="baas"){
+            items.push({type:"baasToggle"});
+            addPartner("baas","Partner share: Battery/Finance partners");
+          }
+        });
+        return items;
+      }, [layer.id, state.baas.include]);
+
+      const layerGross = useMemo(()=>{
+        // compute approximate gross for just this layer
+        const a = revenue.annual;
+        const map = {
+          energy: a.energyPlanGross + a.v2gAddonGross + a.secondLifeAMCGross + revenue.baasGross,
+          software: a.softwarePackGross + a.personalizationGross + a.performancePackGross + a.boostTokensGross,
+          data: a.insuranceGross + a.b2bAnalyticsGross + a.dataPartnersGross,
+          care: a.careLiteGross,
+          commerce: a.commerceGross,
+          performance: a.performancePackGross + a.boostTokensGross
+        };
+        return map[layer.id] ?? 0;
+      }, [layer.id, revenue]);
+
+      const layerStreams = useMemo(()=>{
+        const a = revenue.annual;
+        const p = revenue.partner;
+        const list = [];
+
+        const push = (label, gross, partner)=>{
+          if(gross <= 0 && partner <= 0) return;
+          list.push({label, ...moneyParts(gross, partner)});
+        };
+
+        if(layer.id === "energy"){
+          push("Energy Plans", a.energyPlanGross, p.energyPlan);
+          push("V2G Add-on", a.v2gAddonGross, p.v2gAddon);
+          push("Second-life AMC", a.secondLifeAMCGross, p.secondLifeAMC);
+          if(state.baas.include) push("VX2 BaaS (blended)", revenue.baasGross, p.baas);
+        }
+        if(layer.id === "software"){
+          push("Software Pack", a.softwarePackGross, p.softwarePack);
+          push("Personalization", a.personalizationGross, p.personalization);
+          push("Performance Pack", a.performancePackGross, p.performancePack);
+          push("Boost Tokens", a.boostTokensGross, p.boostTokens);
+        }
+        if(layer.id === "data"){
+          push("Insurance", a.insuranceGross, p.insurance);
+          push("B2B Analytics", a.b2bAnalyticsGross, p.b2bAnalytics);
+          push("Data Partnerships", a.dataPartnersGross, p.dataPartners);
+        }
+        if(layer.id === "care"){
+          push("Care+ Lite", a.careLiteGross, p.careLite);
+        }
+        if(layer.id === "commerce"){
+          push("Commerce", a.commerceGross, p.commerce);
+        }
+        if(layer.id === "performance"){
+          push("Performance Pack", a.performancePackGross, p.performancePack);
+          push("Boost Tokens", a.boostTokensGross, p.boostTokens);
+        }
+
+        return list;
+      }, [layer.id, revenue, state.baas.include]);
+
+      const layerParts = useMemo(()=>{
+        const gross = layerStreams.reduce((s,x)=>s+x.gross,0);
+        const partner = layerStreams.reduce((s,x)=>s+x.partner,0);
+        return moneyParts(gross, partner);
+      }, [layerStreams]);
+
+      // Mini demos (simple, visual, and aligned to the layer)
+      const [demo, setDemo] = useState(()=>({
+        consent: true,
+        cart: {security:true, navPlus:false, themes:false},
+        offer: "Cafe",
+        boost: false,
+        health: 92
+      }));
+
+      const demoKpis = useMemo(()=>{
+        // lightweight “simulation-like” values to show feature application
+        const baseSavings = layer.id === "energy" ? 180 : 0;
+        const savings = baseSavings + (state.pricing.energyPlanPerMonth>0 ? 40 : 0);
+        const featureScore = (demo.cart.security?1:0)+(demo.cart.navPlus?1:0)+(demo.cart.themes?1:0);
+        const lift = clamp(6 + featureScore*4 + (demo.consent?3:0) + (demo.boost?4:0), 0, 25);
+        const retention = clamp(82 + (layer.id==="care"?8:0) + (demo.health>90?4:0), 60, 98);
+        return {savings, lift, retention};
+      }, [demo, layer.id, state.pricing.energyPlanPerMonth]);
+
+      return (
+        <div className="animate-fadeUp grid lg:grid-cols-12 gap-5">
+          {/* Left: narrative + features */}
+          <div className="lg:col-span-7 card rounded-2xl p-5">
+            <div className={`rounded-2xl p-4 glass bg-gradient-to-b ${layer.accent}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs soft2 mono uppercase tracking-widest">Layer</div>
+                  <div className="mt-1 text-2xl font-extrabold tracking-tight">{layer.name}</div>
+                  <div className="mt-1 soft">{layer.subtitle}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs soft2">Layer gross (blended/yr)</div>
+                  <div className="mt-1 text-xl font-extrabold">{INR(layerGross)}</div>
+                  <div className="mt-1 text-xs soft2">Based on adoption + pricing</div>
+                </div>
+              </div>
+
+              <div className="mt-3 soft">{layer.tagline}</div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Pill tone="good">Product scope</Pill>
+                <Pill tone="good">India context</Pill>
+                <Pill tone="good">DPDPA compliant</Pill>
+                <Pill tone="good">Grid-safe framing</Pill>
+                <Pill tone="good">Battery waste rules</Pill>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <div className="text-sm font-semibold">Opportunities — what they mean (simple + innovative)</div>
+              <div className="mt-3 space-y-3">
+                {layer.opportunities.map((o, idx)=>(
+                  <div key={idx} className="p-4 rounded-2xl chip">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-semibold">{o.title}</div>
+                      <span className="text-xs mono soft2">Opportunity</span>
+                    </div>
+                    <div className="mt-2 soft">{o.means}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 divider pt-5">
+              <div className="text-sm font-semibold">Features (what users see) — with compliance cues</div>
+              <div className="mt-3 grid md:grid-cols-2 gap-3">
+                {layer.features.map((f, idx)=>(
+                  <div key={idx} className="p-4 rounded-2xl chip">
+                    <div className="font-semibold">{f.name}</div>
+                    <div className="mt-2 text-sm soft">{f.desc}</div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {f.tags.map((t,i)=><Pill key={i}>{t}</Pill>)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6 divider pt-5">
+              <div className="text-sm font-semibold">Implementation (how Hero activates it)</div>
+              <ul className="mt-3 space-y-2 soft">
+                {layer.implementation.map((s, idx)=>(
+                  <li key={idx} className="flex gap-2">
+                    <span className="hero-red">●</span>
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Layer visuals */}
+            <div className="mt-6 divider pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold">Visualizations & feature demo</div>
+                  <div className="text-xs soft2 mt-1">Live charts update with your sliders — plus a micro-demo to show how features work.</div>
+                </div>
+                <Pill tone="good">Demo-ready</Pill>
+              </div>
+
+              <div className="mt-4 grid md:grid-cols-2 gap-3">
+                <ChartCard
+                  title="Gross vs Partner vs Hero Net"
+                  subtitle="Per vehicle / year for this layer"
+                  deps={[layerParts.gross, layerParts.partner, layerParts.net, layer.id, state.baas.include]}
+                  config={{
+                    type: "bar",
+                    data: {
+                      labels: ["Gross","Partner","Hero Net"],
+                      datasets: [{
+                        data: [Math.round(layerParts.gross), Math.round(layerParts.partner), Math.round(layerParts.net)],
+                        borderWidth: 1
+                      }]
+                    },
+                    options: {
+                      responsive: true,
+                      plugins: {
+                        legend: {display:false},
+                        tooltip: {callbacks:{label:(ctx)=>` ${INR(ctx.parsed.y)} / year`}}
+                      },
+                      scales: {
+                        x: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}},
+                        y: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}}
+                      }
+                    }
+                  }}
+                />
+
+                <ChartCard
+                  title="What drives this layer"
+                  subtitle="Revenue mix (gross)"
+                  deps={[layerStreams.map(x=>x.gross).join("|"), layer.id]}
+                  height={170}
+                  config={{
+                    type: "doughnut",
+                    data: {
+                      labels: layerStreams.map(x=>x.label),
+                      datasets: [{
+                        data: layerStreams.map(x=>Math.round(x.gross)),
+                        borderWidth: 0,
+                        hoverOffset: 6
+                      }]
+                    },
+                    options: {
+                      responsive: true,
+                      plugins: {
+                        legend: {labels:{color:"rgba(255,255,255,0.7)"}},
+                        tooltip: {callbacks:{label:(ctx)=>` ${ctx.label}: ${INR(ctx.parsed)} / year`}}
+                      }
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="mt-4 p-4 rounded-2xl chip">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold">Feature demo sandbox</div>
+                    <div className="text-xs soft2 mt-1">A lightweight, story-friendly demo to show “how it works” in the pitch.</div>
+                  </div>
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    <span className="px-3 py-1 rounded-full chip text-xs"><span className="soft2">Adoption lift:</span> <b>+{demoKpis.lift}%</b></span>
+                    <span className="px-3 py-1 rounded-full chip text-xs"><span className="soft2">Retention proxy:</span> <b>{demoKpis.retention}%</b></span>
+                    {layer.id==="energy" ? <span className="px-3 py-1 rounded-full chip text-xs"><span className="soft2">Savings proxy:</span> <b>{INR(demoKpis.savings)}/mo</b></span> : null}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid md:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl chip">
+                    <div className="text-sm font-semibold">Consent & trust (DPDPA-safe)</div>
+                    <div className="text-xs soft2 mt-1">Opt-in is a feature — it increases trust and conversion.</div>
+                    <div className="mt-3 flex items-center justify-between">
+                      <span className="soft">Consent enabled</span>
+                      <button className={`px-3 py-2 rounded-xl text-sm font-semibold ${demo.consent?"btn-primary":"btn"}`}
+                        onClick={()=>setDemo(d=>({...d, consent: !d.consent}))}>
+                        {demo.consent?"ON":"OFF"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl chip">
+                    <div className="text-sm font-semibold">Layer actions</div>
+                    <div className="text-xs soft2 mt-1">Toggle a few “hero” actions to show the value in 10 seconds.</div>
+                    {layer.id==="energy" ? (
+                      <>
+                        <div className="mt-3 text-xs soft2">Pick a plan (demo) — shows “nudges” + savings story.</div>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {["Night Saver","Commuter","Gig Worker"].map((x)=>{
+                            const active = demo.offer===x;
+                            return (
+                              <button key={x} className={`px-3 py-2 rounded-xl text-xs font-semibold ${active?"btn-primary":"btn"}`}
+                                onClick={()=>setDemo(d=>({...d, offer:x}))}>
+                                {x}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="soft">Smart nudge</span>
+                          <span className="mono text-xs soft2">Best window: 11:30pm–5:30am</span>
+                        </div>
+                      </>
+                    ) : layer.id==="care" ? (
+                      <>
+                        <div className="mt-3 text-xs soft2">Move the health score — shows preventive care story.</div>
+                        <input className="range w-full mt-2" type="range" min="40" max="100" step="1" value={demo.health}
+                          onChange={(e)=>setDemo(d=>({...d, health: parseFloat(e.target.value)}))}/>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className="soft">Battery health</span>
+                          <span className="mono text-xs"><span className={demo.health>85?"text-white":"text-red-200"}>{Math.round(demo.health)}%</span> <span className="soft2">(demo)</span></span>
+                        </div>
+                      </>
+                    ) : layer.id==="data" ? (
+                      <>
+                        <div className="mt-3 text-xs soft2">Show how UBI becomes fair + trust-based.</div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className="soft">Share driving score</span>
+                          <button className={`px-3 py-2 rounded-xl text-xs font-semibold ${demo.consent?"btn-primary":"btn"}`}
+                            onClick={()=>setDemo(d=>({...d, consent: !d.consent}))}>
+                            {demo.consent?"Sharing":"Paused"}
+                          </button>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between">
+                          <span className="soft">Premium impact</span>
+                          <span className="mono text-xs soft2">-{demo.consent?"8%":"0%"} (demo)</span>
+                        </div>
+                      </>
+                    ) : layer.id==="commerce" ? (
+                      <>
+                        <div className="mt-3 text-xs soft2">Pick an offer category — shows contextual commerce.</div>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {["Cafe","QuickMart","Service"].map((x)=>{
+                            const active = demo.offer===x;
+                            return (
+                              <button key={x} className={`px-3 py-2 rounded-xl text-xs font-semibold ${active?"btn-primary":"btn"}`}
+                                onClick={()=>setDemo(d=>({...d, offer:x}))}>
+                                {x}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="soft">Offer match</span>
+                          <span className="mono text-xs soft2">High relevance (demo)</span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="mt-3 grid grid-cols-3 gap-2">
+                          <button className={`px-3 py-2 rounded-xl text-xs font-semibold ${demo.cart.security?"btn-primary":"btn"}`}
+                            onClick={()=>setDemo(d=>({...d, cart:{...d.cart, security: !d.cart.security}}))}>
+                            Security
+                          </button>
+                          <button className={`px-3 py-2 rounded-xl text-xs font-semibold ${demo.cart.navPlus?"btn-primary":"btn"}`}
+                            onClick={()=>setDemo(d=>({...d, cart:{...d.cart, navPlus: !d.cart.navPlus}}))}>
+                            Nav+
+                          </button>
+                          <button className={`px-3 py-2 rounded-xl text-xs font-semibold ${demo.cart.themes?"btn-primary":"btn"}`}
+                            onClick={()=>setDemo(d=>({...d, cart:{...d.cart, themes: !d.cart.themes}}))}>
+                            Themes
+                          </button>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="soft">Boost token</span>
+                          <button className={`px-3 py-2 rounded-xl text-xs font-semibold ${demo.boost?"btn-primary":"btn"}`}
+                            onClick={()=>setDemo(d=>({...d, boost: !d.boost}))}>
+                            {demo.boost?"Applied":"Apply"}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: controls + revenue tracker */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="card rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold">Layer controls</div>
+                <div className="mono text-xs soft2">Tune adoption • price • partner share</div>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {controls.map((c, idx)=>{
+                  if(c.type==="adopt"){
+                    const isBoost = c.key==="boostDaysPerYear";
+                    return (
+                      <Slider
+                        key={idx}
+                        label={c.label}
+                        value={isBoost ? state.adoption.boostDaysPerYear : state.adoption[c.key]}
+                        min={isBoost ? 0 : 0}
+                        max={isBoost ? 30 : 100}
+                        step={isBoost ? 1 : 1}
+                        suffix={isBoost ? "" : "%"}
+                        onChange={(v)=>setState(prev=>({
+                          ...prev,
+                          adoption: {...prev.adoption, [c.key]: v}
+                        }))}
+                      />
+                    );
+                  }
+                  if(c.type==="price"){
+                    const v = state.pricing[c.key];
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">{c.label}</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">{c.suffix}</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step={c.step} value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, [c.key]: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, [c.key]: DEFAULTS.pricing[c.key]}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="boostPrice"){
+                    const v = state.pricing.boostTokenPerDay;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">Boost Token Price</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">/day</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step="1" value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, boostTokenPerDay: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, boostTokenPerDay: DEFAULTS.pricing.boostTokenPerDay}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="insurancePrice"){
+                    const v = state.pricing.insuranceCommissionPerYear;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">Insurance Commission</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">/yr per insured vehicle</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step="10" value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, insuranceCommissionPerYear: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, insuranceCommissionPerYear: DEFAULTS.pricing.insuranceCommissionPerYear}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="b2bPrice"){
+                    const v = state.pricing.b2bAnalyticsAllocPerYear;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">B2B Analytics Allocation</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">/yr per vehicle</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step="10" value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, b2bAnalyticsAllocPerYear: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, b2bAnalyticsAllocPerYear: DEFAULTS.pricing.b2bAnalyticsAllocPerYear}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="dataPrice"){
+                    const v = state.pricing.dataPartnersAllocPerYear;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">Data Partnerships Allocation</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">/yr per vehicle</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step="10" value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, dataPartnersAllocPerYear: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, dataPartnersAllocPerYear: DEFAULTS.pricing.dataPartnersAllocPerYear}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="commercePrice"){
+                    const v = state.pricing.commerceAllocPerYear;
+                    return (
+                      <div key={idx} className="p-3 rounded-xl chip">
+                        <div className="flex items-center justify-between">
+                          <div className="text-sm font-semibold">Commerce Allocation</div>
+                          <div className="mono text-sm">{INR(v)} <span className="soft2">/yr per vehicle</span></div>
+                        </div>
+                        <div className="mt-2 flex gap-2">
+                          <input className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-red-500/30"
+                            type="number" min="0" step="10" value={v}
+                            onChange={(e)=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, commerceAllocPerYear: parseFloat(e.target.value)||0}
+                            }))} />
+                          <button className="btn px-3 py-2 rounded-lg text-sm"
+                            onClick={()=>setState(prev=>({
+                              ...prev,
+                              pricing: {...prev.pricing, commerceAllocPerYear: DEFAULTS.pricing.commerceAllocPerYear}
+                            }))}>
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if(c.type==="partner"){
+                    const v = state.partnerShare[c.key];
+                    return (
+                      <Slider
+                        key={idx}
+                        label={c.label}
+                        value={v}
+                        min={0} max={80} step={1}
+                        suffix="%"
+                        rightLabel="of this stream"
+                        onChange={(nv)=>setState(prev=>({
+                          ...prev,
+                          partnerShare: {...prev.partnerShare, [c.key]: nv}
+                        }))}
+                      />
+                    );
+                  }
+                  if(c.type==="baasToggle"){
+                    return (
+                      <div key={idx} className="p-4 rounded-2xl chip">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-sm font-semibold">Include VX2 BaaS battery revenue</div>
+                            <div className="text-xs soft2">Optional: add blended BaaS economics to ARPU</div>
+                          </div>
+                          <button
+                            className={`px-3 py-2 rounded-lg text-sm font-semibold ${state.baas.include ? "btn-primary" : "btn"}`}
+                            onClick={()=>setState(prev=>({...prev, baas:{...prev.baas, include: !prev.baas.include}}))}
+                          >
+                            {state.baas.include ? "Enabled" : "Disabled"}
+                          </button>
+                        </div>
+
+                        {state.baas.include ? (
+                          <div className="mt-3 space-y-3">
+                            <Slider
+                              label="VX2 share of VIDA fleet"
+                              value={state.baas.vx2ShareOfFleet}
+                              min={0} max={100} step={1} suffix="%"
+                              onChange={(v)=>setState(prev=>({...prev, baas:{...prev.baas, vx2ShareOfFleet:v}}))}
+                            />
+                            <Slider
+                              label="Avg km per month (VX2 riders)"
+                              value={state.baas.avgKmPerMonth}
+                              min={200} max={2000} step={10} suffix=""
+                              onChange={(v)=>setState(prev=>({...prev, baas:{...prev.baas, avgKmPerMonth:v}}))}
+                            />
+                            <div className="p-3 rounded-xl chip">
+                              <div className="flex items-center justify-between">
+                                <div className="text-sm font-semibold">BaaS rate (₹/km)</div>
+                                <div className="mono text-sm">{state.baas.ratePerKm.toFixed(2)} <span className="soft2">₹/km</span></div>
+                              </div>
+                              <input className="range w-full mt-2" type="range" min="0.9" max="1.6" step="0.01" value={state.baas.ratePerKm}
+                                onChange={(e)=>setState(prev=>({...prev, baas:{...prev.baas, ratePerKm: parseFloat(e.target.value)}}))}
+                              />
+                              <div className="mt-1 text-xs soft2">Set within published BaaS bands (₹0.90–₹1.47/km typical)</div>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  }
+                  return null;
+                })}
+              </div>
+            </div>
+
+            <div className="card rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold">Revenue tracker (per vehicle / year)</div>
+                <div className="mono text-xs soft2">Gross • Partner • Hero net</div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <div className="p-3 rounded-xl chip">
+                  <div className="text-xs soft2">Gross ARPU</div>
+                  <div className="mt-1 text-xl font-extrabold">{INR(revenue.gross)}</div>
+                </div>
+                <div className="p-3 rounded-xl chip">
+                  <div className="text-xs soft2">Partner payout</div>
+                  <div className="mt-1 text-xl font-extrabold">{INR(revenue.partnerTotal)}</div>
+                </div>
+                <div className="p-3 rounded-xl chip ring-hero">
+                  <div className="text-xs soft2">Hero net ARPU</div>
+                  <div className="mt-1 text-xl font-extrabold">{INR(revenue.heroNet)}</div>
+                </div>
+              </div>
+
+              <div className="mt-4 text-xs soft">
+                Tip: tune adoption rates to show conservative vs upside scenarios. Keep partner shares realistic to protect the dealer + utility ecosystem.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Dashboard({state, setState, revenue}){
+      const breakdownRef = useRef(null);
+      const partnerRef = useRef(null);
+
+      const labels = useMemo(()=>[
+        "Energy Plans","V2G Add-on","Second-life AMC","Software Pack","Personalization",
+        "Care+ Lite","Performance Pack","Boost Tokens","Insurance","B2B Analytics","Data Partnerships","Commerce",
+        ...(state.baas.include ? ["VX2 BaaS (blended)"] : [])
+      ], [state.baas.include]);
+
+      const values = useMemo(()=>{
+        const a = revenue.annual;
+        const list = [
+          a.energyPlanGross,
+          a.v2gAddonGross,
+          a.secondLifeAMCGross,
+          a.softwarePackGross,
+          a.personalizationGross,
+          a.careLiteGross,
+          a.performancePackGross,
+          a.boostTokensGross,
+          a.insuranceGross,
+          a.b2bAnalyticsGross,
+          a.dataPartnersGross,
+          a.commerceGross,
+        ];
+        if(state.baas.include) list.push(revenue.baasGross);
+        return list.map(x=>Math.max(0, Math.round(x)));
+      }, [revenue, state.baas.include]);
+
+      const partnerLabels = ["Utilities/Charging","Dealers/Service","Insurers","Merchants","Data partners","Battery/Finance"];
+      const partnerValues = useMemo(()=>{
+        // map partner totals from streams into buckets
+        const p = revenue.partner;
+        const utilities = p.energyPlan + p.v2gAddon;
+        const dealers = p.careLite;
+        const insurers = p.insurance;
+        const merchants = p.commerce;
+        const data = p.b2bAnalytics + p.dataPartners;
+        const battery = p.secondLifeAMC + p.baas;
+        return [utilities, dealers, insurers, merchants, data, battery].map(v=>Math.round(v));
+      }, [revenue]);
+
+      useChart(breakdownRef, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Gross revenue per vehicle (₹/yr)",
+            data: values,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {display: false},
+            tooltip: {callbacks:{
+              label: (ctx)=> ` ${INR(ctx.parsed.y)} / year`
+            }}
+          },
+          scales: {
+            x: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}},
+            y: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}}
+          }
+        }
+      }, [labels.join("|"), values.join("|")]);
+
+      useChart(partnerRef, {
+        type: "doughnut",
+        data: {
+          labels: partnerLabels,
+          datasets: [{
+            data: partnerValues,
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {labels:{color:"rgba(255,255,255,0.7)"} },
+            tooltip: {callbacks:{ label:(ctx)=> ` ${ctx.label}: ${INR(ctx.parsed)} / year` }}
+          }
+        }
+      }, [partnerValues.join("|")]);
+
+      const setAllDefaults = () => setState(JSON.parse(JSON.stringify(DEFAULTS)));
+
+      return (
+        <div className="animate-fadeUp">
+          <SectionTitle
+            kicker="VIDA LIFE OS • Ecosystem revenue cockpit"
+            title="ARPU & Partner Margin Dashboard"
+            desc="A single place to test conservative vs upside scenarios. Adjust adoption, pricing, and partner shares — then showcase blended ARPU per VIDA vehicle."
+            right={
+              <div className="flex gap-2">
+                <button className="btn px-4 py-2 rounded-xl text-sm" onClick={()=>{
+                  const data = {timestamp: new Date().toISOString(), state, revenue};
+                  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url; a.download = "vida-life-os-scenario.json";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}>
+                  Export Scenario
+                </button>
+                <button className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold" onClick={setAllDefaults}>
+                  Reset to Default
+                </button>
+              </div>
+            }
+          />
+
+          <div className="mt-5 grid lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-4 space-y-3">
+              <Stat label="Gross ARPU (₹/vehicle/yr)" value={INR(revenue.gross)} hint="Topline from subscriptions + allocations (optional BaaS)."/>
+              <Stat label="Partner payouts (₹/vehicle/yr)" value={INR(revenue.partnerTotal)} hint="Utilities, dealers, insurers, merchants, data, battery partners."/>
+              <Stat label="Hero net ARPU (₹/vehicle/yr)" value={INR(revenue.heroNet)} hint="What Hero keeps after partner shares."/>
+              <div className="card rounded-2xl p-4">
+                <div className="text-sm font-semibold">Quick narrative (copy to PPT)</div>
+                <div className="mt-2 soft text-sm">
+                  VIDA LIFE OS replaces ICE repair income with an <span className="text-white font-semibold">intelligence stack</span>:
+                  energy + software + data + services + commerce + performance.
+                  Each ride creates monetizable value while strengthening trust and retention.
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-8 card rounded-2xl p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-semibold">Gross revenue breakdown</div>
+                  <div className="text-xs soft2">Per vehicle / year (blended)</div>
+                </div>
+                <div className="flex gap-2 flex-wrap justify-end">
+                  <Pill tone="good">India-priced tiers</Pill>
+                  <Pill tone="good">DPDPA-safe</Pill>
+                  <Pill tone="good">Grid-safe</Pill>
+                </div>
+              </div>
+              <div className="mt-4">
+                <canvas ref={breakdownRef} height="120"></canvas>
+              </div>
+              <div className="mt-5 divider pt-5 grid md:grid-cols-2 gap-4">
+                <div>
+                  <div className="text-sm font-semibold">Partner margin split</div>
+                  <div className="text-xs soft2">Where the ecosystem earns (per vehicle / year)</div>
+                  <div className="mt-3">
+                    <canvas ref={partnerRef} height="180"></canvas>
+                  </div>
+                </div>
+                <div className="p-4 rounded-2xl chip">
+                  <div className="text-sm font-semibold">Partner margin statement</div>
+                  <ul className="mt-2 space-y-2 text-sm soft">
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Utilities/charging partners</b> earn via Energy Plan shares + V2G pilots.</span></li>
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Dealers</b> earn via Care+ subscription share and priority services.</span></li>
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Insurers</b> earn via policy value; Hero earns commissions via opt-in UBI.</span></li>
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Merchants</b> earn via commerce conversions; VIDA earns platform fees.</span></li>
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Battery/recycling partners</b> earn through second-life AMC + lifecycle programs.</span></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 card rounded-2xl p-5">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <div className="text-sm font-semibold">Assumptions (transparent & judge-friendly)</div>
+                <div className="text-xs soft2 mt-1">You can defend the model: adoption sliders + partner shares are explicit.</div>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <Pill>Conservative by default</Pill>
+                <Pill>Upside via bundles</Pill>
+                <Pill>Partner-aligned</Pill>
+              </div>
+            </div>
+            <div className="mt-4 grid md:grid-cols-3 gap-3 text-sm soft">
+              <div className="p-4 rounded-2xl chip">
+                <div className="font-semibold">Adoption drivers</div>
+                <div className="mt-2">Bundles, dealer onboarding, default trials (30 days), and value-first onboarding can raise attach rates over time.</div>
+              </div>
+              <div className="p-4 rounded-2xl chip">
+                <div className="font-semibold">Price logic</div>
+                <div className="mt-2">All monthly prices are designed to be India-friendly (snack-price to low-EMI range) and competitive versus EV ecosystem subscriptions.</div>
+              </div>
+              <div className="p-4 rounded-2xl chip">
+                <div className="font-semibold">Compliance stance</div>
+                <div className="mt-2">DPDPA compliance via opt-in + anonymization; grid pilots conservative; battery second-life aligned to waste rules.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SimulationModal({open, onClose, baseState}){
+      const [months, setMonths] = useState(12);
+      const [adoptionGrowth, setAdoptionGrowth] = useState(2.0); // % per month
+      const [churn, setChurn] = useState(0.6); // % per month
+      const [priceInflation, setPriceInflation] = useState(0.0); // % per month
+      const [bundleLift, setBundleLift] = useState(0.0); // +pp adoption applied to key subs (per month)
+      const [runKey, setRunKey] = useState(0);
+
+      const chartRef = useRef(null);
+
+      const series = useMemo(()=>{
+        if(!open) return {labels:[], gross:[], partner:[], net:[]};
+
+        const labels = [];
+        const gross = [];
+        const partner = [];
+        const net = [];
+
+        let s = JSON.parse(JSON.stringify(baseState));
+
+        const grow = (v)=> v * (1 + adoptionGrowth/100);
+        const churnMul = (v)=> v * (1 - churn/100);
+
+        for(let m=1; m<=months; m++){
+          // Apply adoption dynamics (only to subscription-like levers)
+          const keys = [
+            "energyPlan","v2gAddon","secondLifeAMC","softwarePack","personalization","careLite","performancePack","insurance"
+          ];
+          keys.forEach(k=>{
+            const current = s.adoption[k] ?? 0;
+            const lifted = clamp(current + bundleLift, 0, 100);
+            const next = clamp(churnMul(grow(lifted)), 0, 100);
+            s.adoption[k] = next;
+          });
+
+          // Apply price inflation
+          const priceKeys = Object.keys(s.pricing);
+          priceKeys.forEach(pk=>{
+            const base = s.pricing[pk] ?? 0;
+            s.pricing[pk] = Math.max(0, base * (1 + priceInflation/100));
+          });
+
+          const r = computeRevenue(s);
+          labels.push(`M${m}`);
+          gross.push(Math.round(r.gross));
+          partner.push(Math.round(r.partnerTotal));
+          net.push(Math.round(r.heroNet));
+        }
+        return {labels, gross, partner, net};
+      }, [open, months, adoptionGrowth, churn, priceInflation, bundleLift, baseState, runKey]);
+
+      useChart(chartRef, {
+        type: "line",
+        data: {
+          labels: series.labels,
+          datasets: [
+            {label: "Gross ARPU", data: series.gross, tension: 0.35, borderWidth: 2},
+            {label: "Partner payouts", data: series.partner, tension: 0.35, borderWidth: 2},
+            {label: "Hero net", data: series.net, tension: 0.35, borderWidth: 3}
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {labels:{color:"rgba(255,255,255,0.75)"}},
+            tooltip: {callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${INR(ctx.parsed.y)} / year (blended)`}}
+          },
+          scales: {
+            x: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}},
+            y: {ticks:{color:"rgba(255,255,255,0.65)"}, grid:{color:"rgba(255,255,255,0.06)"}}
+          }
+        }
+      }, [series.labels.join("|"), series.net.join("|"), series.gross.join("|"), series.partner.join("|")]);
+
+      const kpis = useMemo(()=>{
+        if(!series.labels.length) return {endNet:0, endGross:0, endPartner:0, deltaNet:0, deltaGross:0};
+        const endNet = series.net[series.net.length-1] ?? 0;
+        const endGross = series.gross[series.gross.length-1] ?? 0;
+        const endPartner = series.partner[series.partner.length-1] ?? 0;
+        const startNet = series.net[0] ?? 0;
+        const startGross = series.gross[0] ?? 0;
+        return {
+          endNet, endGross, endPartner,
+          deltaNet: endNet - startNet,
+          deltaGross: endGross - startGross
+        };
+      }, [series]);
+
+      if(!open) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div className="absolute inset-0 bg-black/70" onClick={onClose}></div>
+          <div className="relative w-full max-w-5xl card rounded-2xl p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs soft2 mono uppercase tracking-widest">Simulation</div>
+                <div className="mt-1 text-2xl font-extrabold tracking-tight">Run scenario • Net revenue & ARPU dynamics</div>
+                <div className="mt-1 soft">Adjust adoption growth, churn, and price moves. The chart shows how <b>Gross</b>, <b>Partner payouts</b>, and <b>Hero net</b> evolve over time.</div>
+              </div>
+              <div className="flex gap-2">
+                <button className="btn px-4 py-2 rounded-xl text-sm" onClick={()=>setRunKey(k=>k+1)}>Run</button>
+                <button className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold" onClick={onClose}>Close</button>
+              </div>
+            </div>
+
+            <div className="mt-4 grid lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-4 space-y-3">
+                <div className="p-4 rounded-2xl chip">
+                  <div className="text-sm font-semibold">Controls</div>
+                  <div className="mt-3 space-y-3">
+                    <Slider label="Months" value={months} min={6} max={24} step={1} suffix="" onChange={setMonths} />
+                    <Slider label="Adoption growth" value={adoptionGrowth} min={-2} max={8} step={0.1} suffix="%/mo" onChange={setAdoptionGrowth} />
+                    <Slider label="Churn" value={churn} min={0} max={5} step={0.1} suffix="%/mo" onChange={setChurn} />
+                    <Slider label="Price change" value={priceInflation} min={-2} max={3} step={0.1} suffix="%/mo" onChange={setPriceInflation} />
+                    <Slider label="Bundle lift" value={bundleLift} min={0} max={5} step={0.1} suffix="pp/mo" onChange={setBundleLift} />
+                  </div>
+                  <div className="mt-3 text-xs soft2">Tip: keep the scenario conservative; judges trust assumptions that are explicit.</div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-4 rounded-2xl chip">
+                    <div className="text-xs soft2">End Gross</div>
+                    <div className="mt-1 text-lg font-extrabold">{INR(kpis.endGross)}</div>
+                    <div className="mt-1 text-xs soft2">Δ {INR(kpis.deltaGross)}</div>
+                  </div>
+                  <div className="p-4 rounded-2xl chip">
+                    <div className="text-xs soft2">End Hero Net</div>
+                    <div className="mt-1 text-lg font-extrabold">{INR(kpis.endNet)}</div>
+                    <div className="mt-1 text-xs soft2">Δ {INR(kpis.deltaNet)}</div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl chip">
+                  <div className="text-sm font-semibold">What this proves</div>
+                  <ul className="mt-2 space-y-2 text-sm soft">
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Recurring revenue compounding</b>: small attach-rate gains create large net outcomes.</span></li>
+                    <li className="flex gap-2"><span className="hero-red">●</span><span><b>Partner-aligned scaling</b>: payouts grow alongside Hero net, keeping the ecosystem stable.</span></li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="lg:col-span-8">
+                <div className="p-4 rounded-2xl chip">
+                  <div className="text-sm font-semibold">Scenario chart</div>
+                  <div className="text-xs soft2">All values shown are per VIDA vehicle per year (blended), recalculated each month.</div>
+                  <div className="mt-3">
+                    <canvas ref={chartRef} height="160"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App(){
+      const [tab, setTab] = useState("dashboard");
+      const [simOpen, setSimOpen] = useState(false);
+      const [state, setState] = useState(()=>{
+        // persist in localStorage
+        const raw = localStorage.getItem("vida_life_os_state");
+        if(raw){
+          try{
+            const parsed = JSON.parse(raw);
+            // merge with defaults to avoid missing keys
+            return {
+              ...DEFAULTS,
+              ...parsed,
+              adoption: {...DEFAULTS.adoption, ...(parsed.adoption||{})},
+              pricing: {...DEFAULTS.pricing, ...(parsed.pricing||{})},
+              partnerShare: {...DEFAULTS.partnerShare, ...(parsed.partnerShare||{})},
+              baas: {...DEFAULTS.baas, ...(parsed.baas||{})}
+            };
+          }catch(e){}
+        }
+        return JSON.parse(JSON.stringify(DEFAULTS));
+      });
+
+      const revenue = useMemo(()=>computeRevenue(state), [state]);
+
+      useEffect(()=>{
+        localStorage.setItem("vida_life_os_state", JSON.stringify(state));
+      }, [state]);
+
+      const tabs = useMemo(()=>[
+        {id:"dashboard", label:"Dashboard"},
+        ...LAYERS.map(l=>({id:l.id, label:l.name.replace("VIDA ","")}))
+      ], []);
+
+      const activeLayer = useMemo(()=>LAYERS.find(l=>l.id===tab), [tab]);
+
+      return (
+        <div className="min-h-screen">
+          {/* Header */}
+          <div className="max-w-7xl mx-auto px-4 md:px-6 pt-7 pb-5">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 rounded-2xl glass flex items-center justify-center ring-hero">
+                  <div className="w-7 h-7 rounded-lg hero-red-bg"></div>
+                </div>
+                <div>
+                  <div className="text-xs soft2 mono uppercase tracking-widest">Hero x VIDA • Campus Challenge Prototype</div>
+                  <div className="mt-1 text-2xl md:text-3xl font-extrabold tracking-tight">
+                    VIDA LIFE OS <span className="hero-red">—</span> Mobility Intelligence Ecosystem
+                  </div>
+                  <div className="mt-1 soft">
+                    Explore 6 layers (Energy, Software, Data, Care+, Commerce, Performance) and simulate <b>ARPU + partner margins</b> per VIDA vehicle.
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2 flex-wrap">
+                <span className="px-3 py-2 rounded-xl chip text-sm">
+                  <span className="soft2">Gross ARPU:</span> <span className="font-semibold">{INR(revenue.gross)}</span>
+                </span>
+                <span className="px-3 py-2 rounded-xl chip text-sm">
+                  <span className="soft2">Hero Net:</span> <span className="font-semibold">{INR(revenue.heroNet)}</span>
+                </span>
+                <button className="btn px-4 py-2 rounded-xl text-sm" onClick={()=>{
+                  navigator.clipboard?.writeText(`VIDA LIFE OS — ARPU: ${INR(revenue.gross)} | Hero Net: ${INR(revenue.heroNet)} (per vehicle / year).`);
+                }}>
+                  Copy snapshot
+                </button>
+                <button className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold" onClick={()=>setSimOpen(true)}>
+                  Run simulation
+                </button>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="mt-6 card rounded-2xl p-3 overflow-x-auto small-scroll">
+              <div className="flex items-center gap-2 min-w-max">
+                {tabs.map(t=>(
+                  <button
+                    key={t.id}
+                    onClick={()=>setTab(t.id)}
+                    className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${tab===t.id ? "btn-primary" : "btn"}`}
+                    title={t.label}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Main */}
+          <div className="max-w-7xl mx-auto px-4 md:px-6 pb-10">
+            {tab==="dashboard" ? (
+              <Dashboard state={state} setState={setState} revenue={revenue} />
+            ) : (
+              <LayerPanel layer={activeLayer} state={state} setState={setState} revenue={revenue} />
+            )}
+
+            {/* Footer note */}
+            <div className="mt-10 text-xs soft2">
+              Prototype note: This is a conceptual UI for the case competition. Pricing and adoption levers are intentionally editable for sensitivity analysis.
+              Data privacy is modeled as opt-in/aggregated by design; grid-related features are framed as pilots/readiness per Indian regulations.
+            </div>
+          </div>
+
+          <SimulationModal open={simOpen} onClose={()=>setSimOpen(false)} baseState={state} />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
